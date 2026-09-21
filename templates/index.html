@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telecom Customer Churn Prediction</title>
+  <style>
+    :root {
+      --bg: #f3f7fb;
+      --bg-elevated: rgba(255, 255, 255, 0.9);
+      --card: #ffffff;
+      --card-strong: #edf3ff;
+      --panel: #f7fafc;
+      --border: #dfe8f5;
+      --text: #132238;
+      --muted: #54657d;
+      --subtle: #7d8ea5;
+      --primary: #335cff;
+      --primary-strong: #1d42db;
+      --primary-soft: rgba(51, 92, 255, 0.12);
+      --success: #1ea672;
+      --warning: #f59e0b;
+      --danger: #e44848;
+      --shadow-soft: 0 18px 42px rgba(15, 23, 42, 0.12);
+      --shadow-card: 0 10px 28px rgba(15, 23, 42, 0.08);
+      --danger-bg: rgba(228, 72, 72, 0.1);
+      --input-bg: #ffffff;
+      --button-text: #ffffff;
+      --switch-bg: #e2e8f0;
+      --switch-thumb: #ffffff;
+      --result-glow: rgba(51, 92, 255, 0.15);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0d1727;
+      --bg-elevated: rgba(15, 23, 36, 0.9);
+      --card: #111c2d;
+      --card-strong: #1a2a3b;
+      --panel: #121f2d;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #edf6ff;
+      --muted: #bdd1eb;
+      --subtle: #9db0c7;
+      --primary: #6ea3ff;
+      --primary-strong: #93b9ff;
+      --primary-soft: rgba(110, 163, 255, 0.16);
+      --success: #42d399;
+      --warning: #fbbf24;
+      --danger: #ff7b7b;
+      --shadow-soft: 0 20px 48px rgba(2, 6, 23, 0.46);
+      --shadow-card: 0 12px 30px rgba(1, 4, 15, 0.35);
+      --danger-bg: rgba(255, 123, 123, 0.12);
+      --input-bg: #0f1c2d;
+      --button-text: #08131f;
+      --switch-bg: #1f2d3d;
+      --switch-thumb: #dfeafc;
+      --result-glow: rgba(110, 163, 255, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      color-scheme: light;
+      background: var(--bg);
+      scroll-behavior: smooth;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(127, 156, 255, 0.18), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 32px 16px;
+    }
+
+    .page-shell {
+      width: min(100%, 980px);
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .theme-toggle {
+      position: absolute;
+      top: 0;
+      right: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      border-radius: 50%;
+      box-shadow: var(--shadow-card);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .theme-toggle:hover {
+      transform: translateY(-1px);
+      border-color: var(--primary);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      border-radius: 24px;
+      padding: clamp(20px, 3vw, 32px);
+      margin-top: 20px;
+    }
+
+    .page-header {
+      margin-bottom: 8px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--primary);
+      font-size: 0.76rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 2.8rem);
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .banner {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      display: none;
+    }
+
+    .banner.show {
+      display: block;
+    }
+
+    .banner-error {
+      background: var(--danger-bg);
+      border-color: rgba(228, 72, 72, 0.18);
+      color: var(--danger);
+    }
+
+    .banner-success {
+      background: rgba(30, 166, 114, 0.12);
+      border-color: rgba(30, 166, 114, 0.18);
+      color: var(--success);
+    }
+
+    form {
+      margin-top: 24px;
+    }
+
+    .section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: clamp(16px, 2vw, 22px);
+      margin-bottom: 18px;
+    }
+
+    .section h2 {
+      margin: 0 0 16px;
+      font-size: 0.92rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px 20px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .tooltip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: help;
+      text-decoration: none;
+      position: relative;
+    }
+
+    .tooltip:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(100% + 10px);
+      white-space: nowrap;
+      background: rgba(15, 23, 42, 0.96);
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      box-shadow: var(--shadow-card);
+      pointer-events: none;
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+    }
+
+    input,
+    select {
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-height: 46px;
+      padding: 0 14px;
+      font-size: 0.97rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-soft);
+    }
+
+    .field.has-error input,
+    .field.has-error select {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 4px rgba(228, 72, 72, 0.14);
+    }
+
+    .field-feedback {
+      min-height: 18px;
+      font-size: 0.76rem;
+      color: var(--danger);
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 20px;
+    }
+
+    .btn {
+      min-height: 48px;
+      border-radius: 12px;
+      border: none;
+      padding: 0 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+      color: var(--button-text);
+      box-shadow: 0 12px 24px rgba(51, 92, 255, 0.22);
+    }
+
+    .btn-secondary {
+      background: var(--card-strong);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-inline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+
+    .btn-loading .spinner {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .result-card {
+      margin-top: 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.0));
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      border-radius: 20px;
+      padding: clamp(18px, 2vw, 26px);
+    }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .result-status {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .result-percent {
+      font-size: clamp(1.8rem, 3vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .risk-bar {
+      position: relative;
+      width: 100%;
+      height: 12px;
+      background: linear-gradient(90deg, #22c55e 0%, #facc15 50%, #ef4444 100%);
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+      margin: 16px 0 14px;
+    }
+
+    .risk-bar-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2);
+      transition: width 0.3s ease;
+    }
+
+    .result-interpretation {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .result-card[data-result="Likely to churn"] .result-status,
+    .result-card[data-result="Likely to churn"] .result-percent {
+      color: var(--danger);
+    }
+
+    .result-card[data-result="Not likely to churn"] .result-status,
+    .result-card[data-result="Not likely to churn"] .result-percent {
+      color: var(--success);
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.95fr);
+      gap: 24px;
+      margin-top: 12px;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .mini-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      padding: 20px;
+    }
+
+    .mini-card h3 {
+      margin: 0 0 16px;
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .gauge-wrap {
+      display: grid;
+      place-items: center;
+      padding-top: 4px;
+    }
+
+    .gauge-ring {
+      --needle-angle: -120deg;
+      position: relative;
+      width: 215px;
+      height: 215px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(from 220deg, #22c55e 0 35%, #facc15 35% 68%, #ef4444 68% 100%);
+      box-shadow: inset 0 0 0 12px rgba(255,255,255,0.04);
+    }
+
+    .gauge-ring::before {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      background: var(--card);
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+
+    .gauge-center {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .gauge-value {
+      font-size: clamp(1.8rem, 3vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      line-height: 1;
+    }
+
+    .gauge-caption {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      font-weight: 800;
+      margin-top: 8px;
+    }
+
+    .gauge-needle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 90px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.95), rgba(255,255,255,0.1));
+      box-shadow: 0 0 10px rgba(0,0,0,0.18);
+      transform-origin: 0 center;
+      transform: translate(0, -50%) rotate(var(--needle-angle));
+      z-index: 1;
+    }
+
+    .gauge-needle::after {
+      content: "";
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      background: var(--text);
+      border-radius: 50%;
+      transform: translateY(-50%);
+      box-shadow: 0 0 0 4px rgba(127, 156, 255, 0.2);
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .score-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .score-box small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      font-weight: 700;
+    }
+
+    .score-box strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 1.25rem;
+      letter-spacing: -0.04em;
+    }
+
+    .warning-text { color: var(--warning); }
+    .danger-text { color: var(--danger); }
+    .success-text { color: var(--success); }
+
+    .risk-card {
+      margin-top: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.0));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: clamp(18px, 2vw, 26px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .risk-factors {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      padding: 0;
+      margin: 18px 0 0;
+    }
+
+    .risk-factor {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .factor-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .factor-badge {
+      display: inline-flex;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    .factor-badge.down { background: var(--success); }
+
+    .factor-bar {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+      grid-column: 1 / -1;
+    }
+
+    .factor-bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--success), var(--warning), var(--danger));
+      width: var(--factor-width, 50%);
+    }
+
+    .compare-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .compare-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .compare-toggle input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+
+    .compare-select {
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-height: 45px;
+      padding: 0 12px;
+    }
+
+    .compare-summary {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid rgba(51, 92, 255, 0.18);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .compare-summary.show { display: block; }
+
+    .history-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .history-item:hover { border-color: var(--primary); }
+
+    .history-item strong {
+      display: block;
+      font-size: 0.92rem;
+    }
+
+    .history-item small {
+      display: block;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .history-score {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .result-card[data-result="Likely to churn"] .result-status,
+    .result-card[data-result="Likely to churn"] .result-percent,
+    .history-item[data-prediction="Likely to churn"] .history-score {
+      color: var(--danger);
+    }
+
+    .result-card[data-result="Not likely to churn"] .result-status,
+    .result-card[data-result="Not likely to churn"] .result-percent,
+    .history-item[data-prediction="Not likely to churn"] .history-score {
+      color: var(--success);
+    }
+
+    @media (max-width: 900px) {
+      .dashboard { grid-template-columns: 1fr; }
+      .side-panel { order: -1; }
+    }
+
+    @media (max-width: 720px) {
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .theme-toggle {
+        right: 6px;
+        top: 6px;
+      }
+
+      .card {
+        padding: 18px 16px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 18px 10px;
+      }
+
+      .page-shell {
+        width: min(100%, 360px);
+      }
+
+      .action-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      .result-head {
+        display: block;
+      }
+
+      .score-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle color theme">🌙</button>
+
+    <div class="dashboard">
+      <main class="card">
+        <header class="page-header">
+          <p class="eyebrow">Churn risk dashboard</p>
+          <h1>Telecom Customer Churn Prediction</h1>
+        </header>
+
+        <p class="subtitle">Enter customer details to predict the likelihood of churn.</p>
+
+        {% if error %}
+          <div class="banner banner-error show">{{ error }}</div>
+        {% else %}
+          <div id="request-error" class="banner banner-error" aria-live="polite"></div>
+        {% endif %}
+
+        <form id="prediction-form" action="/predict" method="post" novalidate>
+          <section class="section" aria-labelledby="profile-heading">
+            <h2 id="profile-heading">Customer Profile</h2>
+            <div class="field-grid">
+              <div class="field">
+                <div class="label-row">
+                  <label for="gender">Gender</label>
+                </div>
+                <select name="gender" id="gender" required>
+                  {% for opt in fields['gender'] %}
+                    <option value="{{ opt }}" {% if values.get('gender') == opt %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+                <div class="field-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="SeniorCitizen">Senior Citizen</label>
+                </div>
+                <select name="SeniorCitizen" id="SeniorCitizen" required>
+                  <option value="0" {% if values.get('SeniorCitizen') == '0' %}selected{% endif %}>No</option>
+                  <option value="1" {% if values.get('SeniorCitizen') == '1' %}selected{% endif %}>Yes</option>
+                </select>
+                <div class="field-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="Partner">Partner</label>
+                </div>
+                <select name="Partner" id="Partner" required>
+                  {% for opt in fields['Partner'] %}
+                    <option value="{{ opt }}" {% if values.get('Partner') == opt %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+                <div class="field-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="Dependents">Dependents</label>
+                </div>
+                <select name="Dependents" id="Dependents" required>
+                  {% for opt in fields['Dependents'] %}
+                    <option value="{{ opt }}" {% if values.get('Dependents') == opt %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+                <div class="field-feedback" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="billing-heading">
+            <h2 id="billing-heading">Account &amp; Billing</h2>
+            <div class="field-grid">
+              <div class="field">
+                <div class="label-row">
+                  <label for="tenure">Tenure (months)</label>
+                </div>
+                <input type="number" min="0" step="1" name="tenure" id="tenure" value="{{ values.get('tenure', '') }}" required>
+                <div class="field-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="Contract">Contract</label>
+                  <span class="tooltip" tabindex="0" data-tooltip="Longer contracts usually signal stronger loyalty and lower churn risk.">?</span>
+                </div>
+                <select name="Contract" id="Contract" required>
+                  {% for opt in fields['Contract'] %}
+                    <option value="{{ opt }}" {% if values.get('Contract') == opt %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+                <div class="field-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="MonthlyCharges">Monthly Charges ($)</label>
+                </div>
+                <input type="number" min="0" step="0.01" name="MonthlyCharges" id="MonthlyCharges" value="{{ values.get('MonthlyCharges', '') }}" required>
+                <div class="field-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="TotalCharges">Total Charges ($)</label>
+                  <span class="tooltip" tabindex="0" data-tooltip="Total Charges reflects the full lifetime spend across the customer's tenure.">?</span>
+                </div>
+                <input type="number" min="0" step="0.01" name="TotalCharges" id="TotalCharges" value="{{ values.get('TotalCharges', '') }}" required>
+                <div class="field-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label for="PaymentMethod">Payment Method</label>
+                </div>
+                <select name="PaymentMethod" id="PaymentMethod" required>
+                  {% for opt in fields['PaymentMethod'] %}
+                    <option value="{{ opt }}" {% if values.get('PaymentMethod') == opt %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+                <div class="field-feedback" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" aria-labelledby="service-heading">
+            <h2 id="service-heading">Service</h2>
+            <div class="field-grid">
+              <div class="field">
+                <div class="label-row">
+                  <label for="InternetService">Internet Service</label>
+                </div>
+                <select name="InternetService" id="InternetService" required>
+                  {% for opt in fields['InternetService'] %}
+                    <option value="{{ opt }}" {% if values.get('InternetService') == opt %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+                <div class="field-feedback" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+
+          <div class="action-row">
+            <button type="submit" id="submit-btn" class="btn btn-primary btn-inline">
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="btn-label">Submit Prediction</span>
+            </button>
+            <button type="button" id="sample-btn" class="btn btn-secondary">Fill sample data</button>
+            <button type="button" id="reset-btn" class="btn btn-ghost">Reset form</button>
+          </div>
+        </form>
+      </main>
+
+      <aside class="side-panel">
+        <section class="mini-card">
+          <h3>Risk snapshot</h3>
+          <div class="gauge-wrap">
+            <div id="gauge-ring" class="gauge-ring" aria-label="Current risk percent">
+              <div class="gauge-needle" id="gauge-needle"></div>
+              <div class="gauge-center">
+                <div id="gauge-value" class="gauge-value">0%</div>
+                <div class="gauge-caption">Risk</div>
+              </div>
+            </div>
+          </div>
+          <div class="score-grid">
+            <div class="score-box">
+              <small>Current</small>
+              <strong id="current-risk">0%</strong>
+            </div>
+            <div class="score-box">
+              <small>Trend</small>
+              <strong id="trend-status" class="success-text">Stable</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="mini-card risk-card" id="result-card" data-result="">
+          <div class="result-head">
+            <div class="result-status">Prediction</div>
+            <div class="result-percent">0%</div>
+          </div>
+          <div class="risk-bar" aria-label="Churn risk probability">
+            <div class="risk-bar-fill" style="width: 0%"></div>
+          </div>
+          <p class="result-interpretation">Submit a customer profile to generate a churn prediction.</p>
+
+          <ul class="risk-factors" id="risk-factors">
+            <li class="risk-factor">
+              <span class="factor-meta"><span class="factor-badge"></span>Stable profile</span>
+              <span>0%</span>
+              <span class="factor-bar" style="--factor-width: 18%"><span></span></span>
+            </li>
+          </ul>
+
+          <div class="compare-box">
+            <label class="compare-toggle">
+              <input type="checkbox" id="compare-toggle">
+              <span>Comparison mode</span>
+            </label>
+            <select id="compare-select" class="compare-select" disabled>
+              <option value="">Select a saved prediction</option>
+            </select>
+            <div id="compare-summary" class="compare-summary"></div>
+          </div>
+
+          <div class="action-row" style="margin-top: 18px;">
+            <button type="button" id="export-btn" class="btn btn-secondary">Export PNG</button>
+            <button type="button" id="share-btn" class="btn btn-ghost">Copy summary</button>
+          </div>
+        </section>
+
+        <section class="mini-card">
+          <h3>Recent history</h3>
+          <ul class="history-list" id="history-list">
+            <li class="history-item" data-prediction="Not likely to churn">
+              <div>
+                <strong>Not likely to churn</strong>
+                <small>Waiting for a prediction</small>
+              </div>
+              <span class="history-score">0%</span>
+            </li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    const form = document.getElementById('prediction-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const btnLabel = submitBtn.querySelector('.btn-label');
+    const requestError = document.getElementById('request-error');
+    const resultCard = document.getElementById('result-card');
+    const themeToggle = document.getElementById('theme-toggle');
+    const gaugeRing = document.getElementById('gauge-ring');
+    const gaugeValue = document.getElementById('gauge-value');
+    const currentRisk = document.getElementById('current-risk');
+    const trendStatus = document.getElementById('trend-status');
+    const historyList = document.getElementById('history-list');
+    const compareToggle = document.getElementById('compare-toggle');
+    const compareSelect = document.getElementById('compare-select');
+    const compareSummary = document.getElementById('compare-summary');
+    const fields = Array.from(form.querySelectorAll('input, select'));
+
+    const sampleData = {
+      gender: 'Female',
+      SeniorCitizen: '1',
+      Partner: 'No',
+      Dependents: 'No',
+      tenure: '8',
+      InternetService: 'Fiber optic',
+      Contract: 'Month-to-month',
+      PaymentMethod: 'Electronic check',
+      MonthlyCharges: '92.35',
+      TotalCharges: '620.50'
+    };
+
+    const historyKey = 'churn-history';
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+      localStorage.setItem('churn-theme', theme);
+    }
+
+    function initializeTheme() {
+      const savedTheme = localStorage.getItem('churn-theme');
+      if (savedTheme) {
+        setTheme(savedTheme);
+        return;
+      }
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setTheme(prefersDark ? 'dark' : 'light');
+    }
+
+    function clearInlineErrors() {
+      fields.forEach((field) => {
+        const wrapper = field.closest('.field');
+        const feedback = wrapper.querySelector('.field-feedback');
+        wrapper.classList.remove('has-error');
+        feedback.textContent = '';
+      });
+    }
+
+    function showFieldError(fieldName, message) {
+      const field = form.querySelector(`[name="${fieldName}"]`);
+      const wrapper = field.closest('.field');
+      const feedback = wrapper.querySelector('.field-feedback');
+      wrapper.classList.add('has-error');
+      feedback.textContent = message;
+    }
+
+    function validateField(field) {
+      const fieldName = field.name;
+      const value = field.value.trim();
+      const wrapper = field.closest('.field');
+      const feedback = wrapper.querySelector('.field-feedback');
+
+      field.setAttribute('aria-invalid', 'false');
+      wrapper.classList.remove('has-error');
+      feedback.textContent = '';
+
+      if (field.required && !value) {
+        field.setAttribute('aria-invalid', 'true');
+        showFieldError(fieldName, 'This field is required.');
+        return false;
+      }
+
+      if (['tenure', 'MonthlyCharges', 'TotalCharges'].includes(fieldName)) {
+        const numberValue = Number(value);
+        if (Number.isNaN(numberValue) || numberValue < 0) {
+          field.setAttribute('aria-invalid', 'true');
+          showFieldError(fieldName, 'Value must be 0 or greater.');
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function validateForm() {
+      clearInlineErrors();
+      let isValid = true;
+      fields.forEach((field) => {
+        if (!validateField(field)) isValid = false;
+      });
+      return isValid;
+    }
+
+    function setLoadingState(isLoading) {
+      submitBtn.disabled = isLoading;
+      submitBtn.classList.toggle('btn-loading', isLoading);
+      btnLabel.textContent = isLoading ? 'Generating prediction...' : 'Submit Prediction';
+    }
+
+    function showRequestError(message) {
+      requestError.textContent = message;
+      requestError.classList.add('show');
+    }
+
+    function clearRequestError() {
+      requestError.textContent = '';
+      requestError.classList.remove('show');
+    }
+
+    function renderRiskFactors(list) {
+      const container = document.getElementById('risk-factors');
+      if (!list || !list.length) {
+        container.innerHTML = `
+          <li class="risk-factor">
+            <span class="factor-meta"><span class="factor-badge"></span>Stable profile</span>
+            <span>0%</span>
+            <span class="factor-bar" style="--factor-width: 18%"><span></span></span>
+          </li>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((factor) => {
+        const directionClass = factor.direction === 'up' ? '' : 'down';
+        return `
+          <li class="risk-factor">
+            <span class="factor-meta"><span class="factor-badge ${directionClass}"></span>${factor.label}</span>
+            <span>${factor.delta > 0 ? '+' : ''}${factor.delta}%</span>
+            <span class="factor-bar" style="--factor-width: ${Math.min(Math.abs(factor.delta), 100)}%"><span></span></span>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function updateGauge(percent) {
+      const safePercent = Math.min(Math.max(percent, 0), 100);
+      const needleAngle = -120 + (safePercent / 100) * 240;
+      gaugeRing.style.setProperty('--needle-angle', `${needleAngle}deg`);
+      gaugeValue.textContent = `${safePercent.toFixed(1)}%`;
+      currentRisk.textContent = `${safePercent.toFixed(1)}%`;
+      if (safePercent >= 70) {
+        trendStatus.textContent = 'High';
+        trendStatus.className = 'danger-text';
+      } else if (safePercent >= 45) {
+        trendStatus.textContent = 'Watch';
+        trendStatus.className = 'warning-text';
+      } else {
+        trendStatus.textContent = 'Stable';
+        trendStatus.className = 'success-text';
+      }
+    }
+
+    function populateResult(prediction, probability, interpretation, riskFactors = []) {
+      const percentage = Number(probability) * 100;
+      const roundedPercent = Number.isFinite(percentage) ? percentage.toFixed(1) : '0.0';
+      const fill = resultCard.querySelector('.risk-bar-fill');
+      const resultStatus = resultCard.querySelector('.result-status');
+      const resultPercent = resultCard.querySelector('.result-percent');
+      const resultInterpretation = resultCard.querySelector('.result-interpretation');
+
+      resultCard.dataset.result = prediction;
+      resultStatus.textContent = prediction;
+      resultPercent.textContent = `${roundedPercent}%`;
+      fill.style.width = `${roundedPercent}%`;
+      resultInterpretation.textContent = interpretation;
+      renderRiskFactors(riskFactors);
+      updateGauge(Number(roundedPercent));
+    }
+
+    function saveHistoryRecord(entry) {
+      const existing = JSON.parse(localStorage.getItem(historyKey) || '[]');
+      const updated = [entry, ...existing].slice(0, 5);
+      localStorage.setItem(historyKey, JSON.stringify(updated));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const entries = JSON.parse(localStorage.getItem(historyKey) || '[]');
+      if (!entries.length) {
+        historyList.innerHTML = `
+          <li class="history-item" data-prediction="Not likely to churn">
+            <div>
+              <strong>Not likely to churn</strong>
+              <small>Waiting for a prediction</small>
+            </div>
+            <span class="history-score">0%</span>
+          </li>
+        `;
+        updateCompareSelect();
+        return;
+      }
+
+      historyList.innerHTML = entries.map((entry) => `
+        <li class="history-item" data-prediction="${entry.prediction}" data-id="${entry.timestamp}" data-risk="${entry.risk_percent}">
+          <div>
+            <strong>${entry.prediction}</strong>
+            <small>${new Date(entry.timestamp).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</small>
+          </div>
+          <span class="history-score">${entry.risk_percent}%</span>
+        </li>
+      `).join('');
+
+      historyList.querySelectorAll('.history-item').forEach((item) => {
+        item.addEventListener('click', () => {
+          if (!compareToggle.checked) return;
+          compareSelect.value = item.dataset.id;
+          renderComparison();
+        });
+      });
+
+      updateCompareSelect();
+    }
+
+    function updateCompareSelect() {
+      const entries = JSON.parse(localStorage.getItem(historyKey) || '[]');
+      compareSelect.innerHTML = '<option value="">Select a saved prediction</option>' + entries.map((entry) => `
+        <option value="${entry.timestamp}">${entry.prediction} • ${entry.risk_percent}%</option>
+      `).join('');
+      compareSelect.disabled = entries.length === 0 || !compareToggle.checked;
+    }
+
+    function renderComparison() {
+      const enabled = compareToggle.checked;
+      compareSelect.disabled = !enabled;
+      if (!enabled) {
+        compareSummary.classList.remove('show');
+        compareSummary.textContent = '';
+        return;
+      }
+
+      const entries = JSON.parse(localStorage.getItem(historyKey) || '[]');
+      const selected = entries.find((entry) => entry.timestamp === compareSelect.value);
+      if (!selected) {
+        compareSummary.classList.remove('show');
+        compareSummary.textContent = '';
+        return;
+      }
+
+      const currentRiskValue = Number((resultCard.querySelector('.result-percent').textContent || '0').replace('%', '')) || 0;
+      const diff = currentRiskValue - Number(selected.risk_percent);
+      const directionText = diff >= 0 ? 'higher' : 'lower';
+      const signText = diff >= 0 ? `+${diff.toFixed(1)} pts` : `${diff.toFixed(1)} pts`;
+      compareSummary.textContent = `Compared to the saved ${selected.prediction.toLowerCase()} result, the current score is ${directionText} by ${signText}.`;
+      compareSummary.classList.add('show');
+    }
+
+    function resetFormState() {
+      form.reset();
+      clearInlineErrors();
+      clearRequestError();
+      resultCard.dataset.result = '';
+      resultCard.querySelector('.result-status').textContent = 'Prediction';
+      resultCard.querySelector('.result-percent').textContent = '0%';
+      resultCard.querySelector('.risk-bar-fill').style.width = '0%';
+      resultCard.querySelector('.result-interpretation').textContent = 'Submit a customer profile to generate a churn prediction.';
+      renderRiskFactors([]);
+      updateGauge(0);
+      compareSummary.classList.remove('show');
+      compareSummary.textContent = '';
+    }
+
+    function fillSampleData() {
+      Object.entries(sampleData).forEach(([key, value]) => {
+        const field = form.querySelector(`[name="${key}"]`);
+        if (field) field.value = value;
+      });
+      clearInlineErrors();
+      clearRequestError();
+    }
+
+    async function exportResult() {
+      if (!resultCard.dataset.result) return;
+      const canvas = await html2canvas(resultCard, { backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--card') });
+      const link = document.createElement('a');
+      link.download = `churn-risk-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    async function copySummary() {
+      if (!resultCard.dataset.result) return;
+      const summary = `${resultCard.dataset.result} (${resultCard.querySelector('.result-percent').textContent}) - ${resultCard.querySelector('.result-interpretation').textContent}`;
+      try {
+        await navigator.clipboard.writeText(summary);
+        showRequestError('Summary copied to the clipboard.');
+      } catch (error) {
+        showRequestError('Clipboard access is unavailable in this browser.');
+      }
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+      setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    });
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+      if (!localStorage.getItem('churn-theme')) setTheme(event.matches ? 'dark' : 'light');
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearRequestError();
+
+      if (!validateForm()) {
+        showRequestError('Unable to generate prediction. Please check the entered information and try again.');
+        return;
+      }
+
+      const formData = new FormData(form);
+      formData.set('_ajax', '1');
+      setLoadingState(true);
+
+      try {
+        const response = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+          body: formData
+        });
+
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload || !payload.success) {
+          throw new Error(payload && payload.error ? payload.error : 'Unable to generate prediction. Please check the entered information and try again.');
+        }
+
+        const prediction = payload.prediction;
+        const probability = Number(payload.probability || 0);
+        populateResult(prediction, probability, payload.interpretation, payload.risk_factors || []);
+        saveHistoryRecord({
+          prediction,
+          probability: payload.risk_percent,
+          risk_percent: payload.risk_percent,
+          interpretation: payload.interpretation,
+          timestamp: Date.now()
+        });
+      } catch (error) {
+        showRequestError(error.message || 'Unable to generate prediction. Please check the entered information and try again.');
+      } finally {
+        setLoadingState(false);
+      }
+    });
+
+    compareToggle.addEventListener('change', () => {
+      compareSelect.disabled = !compareToggle.checked;
+      if (!compareToggle.checked) {
+        compareSummary.classList.remove('show');
+        compareSummary.textContent = '';
+      } else {
+        renderComparison();
+      }
+    });
+
+    compareSelect.addEventListener('change', renderComparison);
+    document.getElementById('sample-btn').addEventListener('click', fillSampleData);
+    document.getElementById('reset-btn').addEventListener('click', resetFormState);
+    document.getElementById('export-btn').addEventListener('click', exportResult);
+    document.getElementById('share-btn').addEventListener('click', copySummary);
+
+    fields.forEach((field) => {
+      field.addEventListener('input', () => {
+        if (field.value !== '') {
+          const wrapper = field.closest('.field');
+          wrapper.classList.remove('has-error');
+          const feedback = wrapper.querySelector('.field-feedback');
+          feedback.textContent = '';
+        }
+      });
+      field.addEventListener('blur', () => validateField(field));
+    });
+
+    initializeTheme();
+    renderHistory();
+    updateGauge(0);
+    renderRiskFactors([]);
+  </script>
+</body>
+</html>
