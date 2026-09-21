@@ -1,0 +1,8 @@
+# Dependencies for Telecom-Customer-Churn-Prediction.ipynb
+pandas
+numpy
+scikit-learn
+matplotlib
+seaborn
+xgboost
+jupyter
